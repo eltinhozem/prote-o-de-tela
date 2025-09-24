@@ -118,6 +118,9 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
   const drawSquare = (ctx: CanvasRenderingContext2D, square: Square) => {
     const color = GAME_COLORS[square.colorIndex];
     
+    // Save context state
+    ctx.save();
+    
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.shadowColor = color;
@@ -130,7 +133,8 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
       square.size
     );
     
-    ctx.shadowBlur = 0;
+    // Restore context state to prevent bleeding
+    ctx.restore();
   };
 
   const drawCanvas = useCallback(() => {
@@ -140,10 +144,13 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // Clear canvas completely
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     ctx.fillStyle = "hsl(230, 20%, 9%)";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     // Draw border with door
+    ctx.save();
     ctx.strokeStyle = "hsl(280, 100%, 70%)";
     ctx.lineWidth = 4;
     ctx.shadowColor = "hsl(280, 100%, 70%)";
@@ -178,11 +185,13 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     ctx.lineTo(0, 0);
     ctx.stroke();
 
-    ctx.shadowBlur = 0;
+    ctx.restore();
 
     // Draw door indicator
+    ctx.save();
     ctx.fillStyle = "hsl(195, 100%, 50%)";
     ctx.fillRect(canvasWidth - 8, doorPosition, 8, DOOR_SIZE);
+    ctx.restore();
 
     // Draw squares
     squaresRef.current.forEach(square => drawSquare(ctx, square));

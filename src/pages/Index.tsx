@@ -65,49 +65,69 @@ const Index = () => {
 
       {/* UI Overlay */}
       <div className="absolute inset-0 pointer-events-none">
-        {/* Header */}
-        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 pointer-events-auto">
-          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg px-6 py-3 shadow-xl">
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent text-center">
-              Jogo dos Quadrados (7 + 10)
-            </h1>
-          </div>
-        </div>
+        
+        {/* Show header and controls only when game is NOT running */}
+        {!isRunning && (
+          <>
+            {/* Header */}
+            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 pointer-events-auto animate-fade-in">
+              <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg px-6 py-3 shadow-xl">
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent text-center">
+                  Jogo dos Quadrados (7 + 10)
+                </h1>
+              </div>
+            </div>
 
-        {/* Game Controls */}
-        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 pointer-events-auto">
-          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg p-4 shadow-xl">
-            <GameControls 
-              isRunning={isRunning}
-              onStart={handleStart}
-              onPause={handlePause}
-              onReset={handleReset}
-            />
-          </div>
-        </div>
+            {/* Game Controls */}
+            <div className="absolute top-20 left-1/2 transform -translate-x-1/2 pointer-events-auto animate-fade-in">
+              <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg p-4 shadow-xl">
+                <GameControls 
+                  isRunning={isRunning}
+                  onStart={handleStart}
+                  onPause={handlePause}
+                  onReset={handleReset}
+                />
+              </div>
+            </div>
 
-        {/* Left Sidebar - Scoreboard */}
+            {/* Right Sidebar - Color Palette (only when not running) */}
+            <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-auto animate-fade-in">
+              <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg shadow-xl">
+                <ColorPalette />
+              </div>
+            </div>
+
+            {/* Bottom Info */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 pointer-events-auto animate-fade-in">
+              <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg px-4 py-2 shadow-xl">
+                <p className="text-sm text-muted-foreground text-center">
+                  7 quadrados ativos colidem entre si • Mudam cor só ao bater na borda • Portinha azul marca pontos
+                </p>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Scoreboard - Always visible */}
         <div className="absolute left-4 top-1/2 transform -translate-y-1/2 pointer-events-auto">
-          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg shadow-xl">
+          <div className="bg-card/95 backdrop-blur-sm border border-border rounded-lg shadow-xl">
             <Scoreboard scores={scores} />
           </div>
         </div>
 
-        {/* Right Sidebar - Color Palette */}
-        <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-auto">
-          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg shadow-xl">
-            <ColorPalette />
+        {/* Pause/Reset buttons when game is running */}
+        {isRunning && (
+          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 pointer-events-auto animate-fade-in">
+            <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg p-4 shadow-xl">
+              <GameControls 
+                isRunning={isRunning}
+                onStart={handleStart}
+                onPause={handlePause}
+                onReset={handleReset}
+              />
+            </div>
           </div>
-        </div>
-
-        {/* Bottom Info */}
-        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 pointer-events-auto">
-          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg px-4 py-2 shadow-xl">
-            <p className="text-sm text-muted-foreground text-center">
-              7 quadrados ativos colidem entre si • Mudam cor só ao bater na borda • Portinha azul marca pontos
-            </p>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
