@@ -4,10 +4,26 @@ import { Scoreboard } from "@/components/Scoreboard";
 import { ColorPalette } from "@/components/ColorPalette";
 import { GameControls } from "@/components/GameControls";
 import { toast } from "sonner";
+import { useEffect, useState as useReactState } from "react";
 
 const Index = () => {
   const [isRunning, setIsRunning] = useState(false);
   const [scores, setScores] = useState<number[]>(Array(10).fill(0));
+  const [canvasSize, setCanvasSize] = useReactState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const updateCanvasSize = () => {
+      setCanvasSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    };
+
+    updateCanvasSize();
+    window.addEventListener('resize', updateCanvasSize);
+    
+    return () => window.removeEventListener('resize', updateCanvasSize);
+  }, []);
 
   const handleScoreUpdate = useCallback((colorIndex: number) => {
     setScores(prev => {
@@ -37,70 +53,59 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="relative w-screen h-screen overflow-hidden bg-background">
+      {/* Game Canvas - Fullscreen */}
+      <GameCanvas 
+        isRunning={isRunning}
+        onScoreUpdate={handleScoreUpdate}
+        scores={scores}
+        canvasWidth={canvasSize.width}
+        canvasHeight={canvasSize.height}
+      />
+
+      {/* UI Overlay */}
+      <div className="absolute inset-0 pointer-events-none">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold mb-4 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-            Jogo dos Quadrados Coloridos
-          </h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Quadrados se movem pela tela, mudam de cor ao bater na borda e marcam pontos ao passar pela portinha azul!
-          </p>
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 pointer-events-auto">
+          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg px-6 py-3 shadow-xl">
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent text-center">
+              Jogo dos Quadrados (7 + 10)
+            </h1>
+          </div>
         </div>
 
         {/* Game Controls */}
-        <div className="mb-8">
-          <GameControls 
-            isRunning={isRunning}
-            onStart={handleStart}
-            onPause={handlePause}
-            onReset={handleReset}
-          />
-        </div>
-
-        {/* Main Game Area */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left sidebar - Scoreboard */}
-          <div className="lg:order-1">
-            <Scoreboard scores={scores} />
-          </div>
-
-          {/* Center - Game Canvas */}
-          <div className="lg:order-2">
-            <GameCanvas 
+        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 pointer-events-auto">
+          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg p-4 shadow-xl">
+            <GameControls 
               isRunning={isRunning}
-              onScoreUpdate={handleScoreUpdate}
-              scores={scores}
+              onStart={handleStart}
+              onPause={handlePause}
+              onReset={handleReset}
             />
           </div>
+        </div>
 
-          {/* Right sidebar - Color Palette */}
-          <div className="lg:order-3">
+        {/* Left Sidebar - Scoreboard */}
+        <div className="absolute left-4 top-1/2 transform -translate-y-1/2 pointer-events-auto">
+          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg shadow-xl">
+            <Scoreboard scores={scores} />
+          </div>
+        </div>
+
+        {/* Right Sidebar - Color Palette */}
+        <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-auto">
+          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg shadow-xl">
             <ColorPalette />
           </div>
         </div>
 
-        {/* Game Rules */}
-        <div className="mt-12 bg-card border border-border rounded-lg p-6 max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold mb-4 text-primary">Como Jogar</h2>
-          <div className="grid md:grid-cols-2 gap-6 text-sm text-muted-foreground">
-            <div>
-              <h3 className="font-semibold text-foreground mb-2">🎯 Objetivo</h3>
-              <p>Faça os quadrados passarem pela portinha azul para marcar pontos!</p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground mb-2">🎨 Mecânica</h3>
-              <p>Quadrados mudam de cor ao colidir com as bordas da tela.</p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground mb-2">📊 Pontuação</h3>
-              <p>Cada cor tem seu próprio contador de pontos no placar.</p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground mb-2">🚪 Portinha</h3>
-              <p>A abertura azul na borda direita é onde os quadrados marcam pontos.</p>
-            </div>
+        {/* Bottom Info */}
+        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 pointer-events-auto">
+          <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg px-4 py-2 shadow-xl">
+            <p className="text-sm text-muted-foreground text-center">
+              7 quadrados ativos colidem entre si • Mudam cor só ao bater na borda • Portinha azul marca pontos
+            </p>
           </div>
         </div>
       </div>

@@ -15,7 +15,7 @@ export const ColorPalette = () => {
   return (
     <div className="bg-card border border-border rounded-lg p-6 shadow-xl">
       <h3 className="text-xl font-bold text-center mb-4 text-primary">
-        Cores Disponíveis
+        Fila de Espera (10)
       </h3>
       
       <div className="grid grid-cols-2 gap-3">
@@ -40,7 +40,7 @@ export const ColorPalette = () => {
       </div>
       
       <p className="text-sm text-muted-foreground text-center mt-4">
-        Quadrados mudam de cor ao colidir com a borda
+        10 quadrados aguardando para entrar no jogo. Cores são "emprestadas" aos 7 quadrados ativos.
       </p>
     </div>
   );

@@ -15,14 +15,13 @@ interface GameCanvasProps {
   isRunning: boolean;
   onScoreUpdate: (colorIndex: number) => void;
   scores: number[];
+  canvasWidth: number;
+  canvasHeight: number;
 }
 
-const CANVAS_WIDTH = 800;
-const CANVAS_HEIGHT = 600;
 const SQUARE_SIZE = 30;
 const SPEED = 2;
 const DOOR_SIZE = 80;
-const DOOR_POSITION = CANVAS_HEIGHT / 2 - DOOR_SIZE / 2;
 
 // Game colors matching our CSS variables
 const GAME_COLORS = [
@@ -38,17 +37,65 @@ const GAME_COLORS = [
   "hsl(90, 100%, 50%)",   // Lime
 ];
 
-export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps) => {
+export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canvasHeight }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>();
   const squaresRef = useRef<Square[]>([]);
 
   const getRandomColor = () => Math.floor(Math.random() * 10);
+  const doorPosition = canvasHeight / 2 - DOOR_SIZE / 2;
   
   const getRandomPosition = (size: number) => ({
-    x: Math.random() * (CANVAS_WIDTH - size * 2) + size,
-    y: Math.random() * (CANVAS_HEIGHT - size * 2) + size,
+    x: Math.random() * (canvasWidth - size * 2) + size,
+    y: Math.random() * (canvasHeight - size * 2) + size,
   });
+
+  // Check collision between two squares
+  const checkSquareCollision = (sq1: Square, sq2: Square) => {
+    const dx = sq1.x - sq2.x;
+    const dy = sq1.y - sq2.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    return distance < sq1.size;
+  };
+
+  // Handle collision between two squares
+  const handleSquareCollision = (sq1: Square, sq2: Square) => {
+    const dx = sq1.x - sq2.x;
+    const dy = sq1.y - sq2.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance === 0) return { sq1, sq2 };
+    
+    // Normalize collision vector
+    const nx = dx / distance;
+    const ny = dy / distance;
+    
+    // Relative velocity
+    const dvx = sq1.vx - sq2.vx;
+    const dvy = sq1.vy - sq2.vy;
+    
+    // Relative velocity in collision normal direction
+    const dvn = dvx * nx + dvy * ny;
+    
+    // Do not resolve if velocities are separating
+    if (dvn > 0) return { sq1, sq2 };
+    
+    // Collision impulse
+    const impulse = 2 * dvn / 2; // Assuming equal mass
+    
+    return {
+      sq1: {
+        ...sq1,
+        vx: sq1.vx - impulse * nx,
+        vy: sq1.vy - impulse * ny
+      },
+      sq2: {
+        ...sq2,
+        vx: sq2.vx + impulse * nx,
+        vy: sq2.vy + impulse * ny
+      }
+    };
+  };
 
   const initializeSquares = useCallback(() => {
     squaresRef.current = Array.from({ length: 7 }, (_, i) => {
@@ -93,9 +140,8 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Clear canvas
     ctx.fillStyle = "hsl(230, 20%, 9%)";
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     // Draw border with door
     ctx.strokeStyle = "hsl(280, 100%, 70%)";
@@ -106,29 +152,29 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
     // Top border
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(CANVAS_WIDTH, 0);
+    ctx.lineTo(canvasWidth, 0);
     ctx.stroke();
 
     // Right border with door
     ctx.beginPath();
-    ctx.moveTo(CANVAS_WIDTH, 0);
-    ctx.lineTo(CANVAS_WIDTH, DOOR_POSITION);
+    ctx.moveTo(canvasWidth, 0);
+    ctx.lineTo(canvasWidth, doorPosition);
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(CANVAS_WIDTH, DOOR_POSITION + DOOR_SIZE);
-    ctx.lineTo(CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.moveTo(canvasWidth, doorPosition + DOOR_SIZE);
+    ctx.lineTo(canvasWidth, canvasHeight);
     ctx.stroke();
 
     // Bottom border
     ctx.beginPath();
-    ctx.moveTo(CANVAS_WIDTH, CANVAS_HEIGHT);
-    ctx.lineTo(0, CANVAS_HEIGHT);
+    ctx.moveTo(canvasWidth, canvasHeight);
+    ctx.lineTo(0, canvasHeight);
     ctx.stroke();
 
     // Left border
     ctx.beginPath();
-    ctx.moveTo(0, CANVAS_HEIGHT);
+    ctx.moveTo(0, canvasHeight);
     ctx.lineTo(0, 0);
     ctx.stroke();
 
@@ -136,14 +182,28 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
 
     // Draw door indicator
     ctx.fillStyle = "hsl(195, 100%, 50%)";
-    ctx.fillRect(CANVAS_WIDTH - 8, DOOR_POSITION, 8, DOOR_SIZE);
+    ctx.fillRect(canvasWidth - 8, doorPosition, 8, DOOR_SIZE);
 
     // Draw squares
     squaresRef.current.forEach(square => drawSquare(ctx, square));
   }, []);
 
   const updateSquares = useCallback(() => {
-    squaresRef.current = squaresRef.current.map(square => {
+    let updatedSquares = [...squaresRef.current];
+
+    // Handle square-to-square collisions first
+    for (let i = 0; i < updatedSquares.length; i++) {
+      for (let j = i + 1; j < updatedSquares.length; j++) {
+        if (checkSquareCollision(updatedSquares[i], updatedSquares[j])) {
+          const collision = handleSquareCollision(updatedSquares[i], updatedSquares[j]);
+          updatedSquares[i] = collision.sq1;
+          updatedSquares[j] = collision.sq2;
+        }
+      }
+    }
+
+    // Update positions and handle wall collisions
+    updatedSquares = updatedSquares.map(square => {
       let newX = square.x + square.vx;
       let newY = square.y + square.vy;
       let newVx = square.vx;
@@ -152,25 +212,25 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
       let canScore = square.canScore;
 
       // Check boundaries and collisions
-      if (newX <= square.size / 2 || newX >= CANVAS_WIDTH - square.size / 2) {
+      if (newX <= square.size / 2 || newX >= canvasWidth - square.size / 2) {
         newVx = -newVx;
         newColorIndex = getRandomColor();
         if (newX <= square.size / 2) newX = square.size / 2;
-        if (newX >= CANVAS_WIDTH - square.size / 2) newX = CANVAS_WIDTH - square.size / 2;
+        if (newX >= canvasWidth - square.size / 2) newX = canvasWidth - square.size / 2;
       }
 
-      if (newY <= square.size / 2 || newY >= CANVAS_HEIGHT - square.size / 2) {
+      if (newY <= square.size / 2 || newY >= canvasHeight - square.size / 2) {
         newVy = -newVy;
         newColorIndex = getRandomColor();
         if (newY <= square.size / 2) newY = square.size / 2;
-        if (newY >= CANVAS_HEIGHT - square.size / 2) newY = CANVAS_HEIGHT - square.size / 2;
+        if (newY >= canvasHeight - square.size / 2) newY = canvasHeight - square.size / 2;
       }
 
       // Check door scoring (right side door)
-      if (square.x < CANVAS_WIDTH - square.size / 2 && 
-          newX >= CANVAS_WIDTH - square.size / 2 &&
-          newY >= DOOR_POSITION && 
-          newY <= DOOR_POSITION + DOOR_SIZE &&
+      if (square.x < canvasWidth - square.size / 2 && 
+          newX >= canvasWidth - square.size / 2 &&
+          newY >= doorPosition && 
+          newY <= doorPosition + DOOR_SIZE &&
           canScore) {
         onScoreUpdate(square.colorIndex);
         // Respawn square
@@ -187,7 +247,7 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
       }
 
       // Reset scoring ability when away from door
-      if (newX < CANVAS_WIDTH - 50) {
+      if (newX < canvasWidth - 50) {
         canScore = true;
       }
 
@@ -201,7 +261,9 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
         canScore,
       };
     });
-  }, [onScoreUpdate]);
+
+    squaresRef.current = updatedSquares;
+  }, [canvasWidth, canvasHeight, onScoreUpdate]);
 
   const gameLoop = useCallback(() => {
     if (!isRunning) return;
@@ -232,14 +294,11 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores }: GameCanvasProps
   }, [isRunning, gameLoop]);
 
   return (
-    <div className="flex justify-center items-center p-4">
-      <canvas
-        ref={canvasRef}
-        width={CANVAS_WIDTH}
-        height={CANVAS_HEIGHT}
-        className="border border-primary rounded-lg shadow-2xl"
-        style={{ boxShadow: `0 0 30px hsl(var(--primary) / 0.3)` }}
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      width={canvasWidth}
+      height={canvasHeight}
+      className="bg-background"
+    />
   );
 };
