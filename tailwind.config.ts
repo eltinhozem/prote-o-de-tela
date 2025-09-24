@@ -47,6 +47,18 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        game: {
+          1: "hsl(var(--game-color-1))",
+          2: "hsl(var(--game-color-2))",
+          3: "hsl(var(--game-color-3))",
+          4: "hsl(var(--game-color-4))",
+          5: "hsl(var(--game-color-5))",
+          6: "hsl(var(--game-color-6))",
+          7: "hsl(var(--game-color-7))",
+          8: "hsl(var(--game-color-8))",
+          9: "hsl(var(--game-color-9))",
+          10: "hsl(var(--game-color-10))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
