@@ -123,8 +123,7 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Clear canvas completely and set light blue background
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    // Clear canvas completely to ensure no trails
     ctx.fillStyle = "#ADD8E6";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 

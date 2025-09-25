@@ -6,33 +6,28 @@ export const Scoreboard = ({ scores }: ScoreboardProps) => {
   const totalScore = scores.reduce((sum, score) => sum + score, 0);
 
   return (
-    <div className="bg-white border-2 border-black p-4">
-      <h2 className="text-xl font-bold text-center mb-4 text-black">
+    <div className="bg-white p-4" style={{ backgroundColor: "#ADD8E6" }}>
+      <h2 className="text-lg font-bold text-center mb-4 text-black">
         Pontuação
       </h2>
       
-      <div className="space-y-2">
-        {scores.map((score, index) => (
+      {/* Show 10 waiting squares vertically stacked */}
+      <div className="flex flex-col space-y-1 mb-4">
+        {Array.from({ length: 10 }, (_, index) => (
           <div
             key={index}
-            className="flex items-center justify-between p-2 border border-gray-300"
-          >
-            <div
-              className="w-4 h-4 border-2"
-              style={{ 
-                borderColor: "#007acc"
-              }}
-            />
-            <span className="text-sm font-medium text-black">
-              {score}
-            </span>
-          </div>
+            className="w-6 h-6 border-2"
+            style={{ 
+              borderColor: "#007acc",
+              backgroundColor: "transparent"
+            }}
+          />
         ))}
       </div>
       
-      <div className="text-center mt-4 pt-2 border-t border-gray-300">
+      <div className="text-center">
         <div className="text-lg font-bold text-black">
-          Total: {totalScore}
+          {totalScore}
         </div>
       </div>
     </div>
