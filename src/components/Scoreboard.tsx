@@ -2,56 +2,38 @@ interface ScoreboardProps {
   scores: number[];
 }
 
-const GAME_COLORS = [
-  "hsl(210, 100%, 60%)",  // Blue
-  "hsl(330, 100%, 70%)",  // Pink
-  "hsl(120, 100%, 50%)",  // Green
-  "hsl(30, 100%, 60%)",   // Orange
-  "hsl(270, 100%, 70%)",  // Purple
-  "hsl(60, 100%, 60%)",   // Yellow
-  "hsl(0, 100%, 60%)",    // Red
-  "hsl(180, 100%, 50%)",  // Cyan
-  "hsl(300, 100%, 60%)",  // Magenta
-  "hsl(90, 100%, 50%)",   // Lime
-];
-
 export const Scoreboard = ({ scores }: ScoreboardProps) => {
   const totalScore = scores.reduce((sum, score) => sum + score, 0);
 
   return (
-    <div className="bg-card border border-border rounded-lg p-6 shadow-xl">
-      <h2 className="text-2xl font-bold text-center mb-4 text-primary">
-        Placar
+    <div className="bg-white border-2 border-black p-4">
+      <h2 className="text-xl font-bold text-center mb-4 text-black">
+        Pontuação
       </h2>
       
-      <div className="text-center mb-4">
-        <div className="text-3xl font-bold text-accent">
-          Total: {totalScore}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-2">
         {scores.map((score, index) => (
           <div
             key={index}
-            className="flex items-center justify-between p-3 bg-secondary rounded-lg border-2 transition-all duration-300 hover:scale-105"
-            style={{ 
-              borderColor: GAME_COLORS[index],
-              boxShadow: `0 0 10px ${GAME_COLORS[index]}40`
-            }}
+            className="flex items-center justify-between p-2 border border-gray-300"
           >
             <div
-              className="w-6 h-6 border-2 rounded shadow-lg"
+              className="w-4 h-4 border-2"
               style={{ 
-                borderColor: GAME_COLORS[index],
-                boxShadow: `0 0 8px ${GAME_COLORS[index]}`
+                borderColor: "#007acc"
               }}
             />
-            <span className="text-lg font-semibold text-foreground">
+            <span className="text-sm font-medium text-black">
               {score}
             </span>
           </div>
         ))}
+      </div>
+      
+      <div className="text-center mt-4 pt-2 border-t border-gray-300">
+        <div className="text-lg font-bold text-black">
+          Total: {totalScore}
+        </div>
       </div>
     </div>
   );

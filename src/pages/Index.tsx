@@ -1,14 +1,13 @@
 import { useState, useCallback } from "react";
 import { GameCanvas } from "@/components/GameCanvas";
 import { Scoreboard } from "@/components/Scoreboard";
-import { ColorPalette } from "@/components/ColorPalette";
 import { GameControls } from "@/components/GameControls";
 import { toast } from "sonner";
 import { useEffect, useState as useReactState } from "react";
 
 const Index = () => {
   const [isRunning, setIsRunning] = useState(false);
-  const [scores, setScores] = useState<number[]>(Array(10).fill(0));
+  const [scores, setScores] = useState<number[]>([0]); // Only one score for blue squares
   const [canvasSize, setCanvasSize] = useReactState({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -28,10 +27,10 @@ const Index = () => {
   const handleScoreUpdate = useCallback((colorIndex: number) => {
     setScores(prev => {
       const newScores = [...prev];
-      newScores[colorIndex]++;
+      newScores[0]++; // Always increment the first (and only) score since all squares are blue
       return newScores;
     });
-    toast(`Ponto marcado! Cor ${colorIndex + 1}`, {
+    toast(`Ponto marcado!`, {
       duration: 1000,
     });
   }, []);
@@ -48,12 +47,12 @@ const Index = () => {
 
   const handleReset = () => {
     setIsRunning(false);
-    setScores(Array(10).fill(0));
+    setScores([0]);
     toast("Jogo resetado! 🔄");
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-background">
+    <div className="relative w-screen h-screen overflow-hidden" style={{ backgroundColor: "#ADD8E6" }}>
       {/* Game Canvas - Fullscreen */}
       <GameCanvas 
         isRunning={isRunning}
@@ -90,12 +89,6 @@ const Index = () => {
               </div>
             </div>
 
-            {/* Right Sidebar - Color Palette (only when not running) */}
-            <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-auto animate-fade-in">
-              <div className="bg-card/90 backdrop-blur-sm border border-border rounded-lg shadow-xl">
-                <ColorPalette />
-              </div>
-            </div>
 
             {/* Bottom Info */}
             <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 pointer-events-auto animate-fade-in">

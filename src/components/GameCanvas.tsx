@@ -23,19 +23,8 @@ const SQUARE_SIZE = 30;
 const SPEED = 2;
 const DOOR_SIZE = 80;
 
-// Game colors matching our CSS variables
-const GAME_COLORS = [
-  "hsl(210, 100%, 60%)",  // Blue
-  "hsl(330, 100%, 70%)",  // Pink
-  "hsl(120, 100%, 50%)",  // Green
-  "hsl(30, 100%, 60%)",   // Orange
-  "hsl(270, 100%, 70%)",  // Purple
-  "hsl(60, 100%, 60%)",   // Yellow
-  "hsl(0, 100%, 60%)",    // Red
-  "hsl(180, 100%, 50%)",  // Cyan
-  "hsl(300, 100%, 60%)",  // Magenta
-  "hsl(90, 100%, 50%)",   // Lime
-];
+// Simple blue color for all squares
+const SQUARE_COLOR = "#007acc";
 
 export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canvasHeight }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -116,15 +105,8 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
   }, []);
 
   const drawSquare = (ctx: CanvasRenderingContext2D, square: Square) => {
-    const color = GAME_COLORS[square.colorIndex];
-    
-    // Save context state
-    ctx.save();
-    
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 10;
+    ctx.strokeStyle = SQUARE_COLOR;
+    ctx.lineWidth = 2;
     
     ctx.strokeRect(
       square.x - square.size / 2,
@@ -132,9 +114,6 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
       square.size,
       square.size
     );
-    
-    // Restore context state to prevent bleeding
-    ctx.restore();
   };
 
   const drawCanvas = useCallback(() => {
@@ -144,17 +123,14 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Clear canvas completely
+    // Clear canvas completely and set light blue background
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-    ctx.fillStyle = "hsl(230, 20%, 9%)";
+    ctx.fillStyle = "#ADD8E6";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-    // Draw border with door
-    ctx.save();
-    ctx.strokeStyle = "hsl(280, 100%, 70%)";
-    ctx.lineWidth = 4;
-    ctx.shadowColor = "hsl(280, 100%, 70%)";
-    ctx.shadowBlur = 15;
+    // Draw simple border with door
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 2;
 
     // Top border
     ctx.beginPath();
@@ -179,19 +155,18 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     ctx.lineTo(0, canvasHeight);
     ctx.stroke();
 
-    // Left border
+    // Left border with red door
+    ctx.strokeStyle = "#FF0000";
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(0, canvasHeight);
-    ctx.lineTo(0, 0);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, doorPosition);
     ctx.stroke();
 
-    ctx.restore();
-
-    // Draw door indicator
-    ctx.save();
-    ctx.fillStyle = "hsl(195, 100%, 50%)";
-    ctx.fillRect(canvasWidth - 8, doorPosition, 8, DOOR_SIZE);
-    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(0, doorPosition + DOOR_SIZE);
+    ctx.lineTo(0, canvasHeight);
+    ctx.stroke();
 
     // Draw squares
     squaresRef.current.forEach(square => drawSquare(ctx, square));
@@ -235,13 +210,13 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
         if (newY >= canvasHeight - square.size / 2) newY = canvasHeight - square.size / 2;
       }
 
-      // Check door scoring (right side door)
-      if (square.x < canvasWidth - square.size / 2 && 
-          newX >= canvasWidth - square.size / 2 &&
+      // Check door scoring (left side door)
+      if (square.x > square.size / 2 && 
+          newX <= square.size / 2 &&
           newY >= doorPosition && 
           newY <= doorPosition + DOOR_SIZE &&
           canScore) {
-        onScoreUpdate(square.colorIndex);
+        onScoreUpdate(0); // Always score for the same "color" since all squares are blue
         // Respawn square
         const pos = getRandomPosition(SQUARE_SIZE);
         const angle = Math.random() * Math.PI * 2;
@@ -256,7 +231,7 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
       }
 
       // Reset scoring ability when away from door
-      if (newX < canvasWidth - 50) {
+      if (newX > 50) {
         canScore = true;
       }
 
