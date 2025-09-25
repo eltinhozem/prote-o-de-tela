@@ -9,6 +9,7 @@ interface Square {
   colorIndex: number;
   size: number;
   canScore: boolean;
+  img?: HTMLImageElement;
 }
 
 interface GameCanvasProps {
@@ -23,16 +24,20 @@ const SQUARE_SIZE = 30;
 const SPEED = 2;
 const DOOR_SIZE = 80;
 
-// Simple blue color for all squares
-const SQUARE_COLOR = "#007acc";
+// Visual design colors to match mock
+const BG_COLOR = "#D9F2FF"; // light blue background
+const SQUARE_COLOR = "#0A74FF"; // bright blue outline
+const LEFT_BAR_COLOR = "#E0115F"; // magenta-like
+const LEFT_BAR_WIDTH = 10;
 
 export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canvasHeight }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>();
   const squaresRef = useRef<Square[]>([]);
+  const logosRef = useRef<HTMLImageElement[]>([]);
 
   const getRandomColor = () => Math.floor(Math.random() * 10);
-  const doorPosition = canvasHeight / 2 - DOOR_SIZE / 2;
+  const getDoorPosition = (h: number) => h / 2 - DOOR_SIZE / 2;
   
   const getRandomPosition = (size: number) => ({
     x: Math.random() * (canvasWidth - size * 2) + size,
@@ -43,8 +48,9 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
   const checkSquareCollision = (sq1: Square, sq2: Square) => {
     const dx = sq1.x - sq2.x;
     const dy = sq1.y - sq2.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    return distance < sq1.size;
+    const dist2 = dx * dx + dy * dy;
+    const minDist = sq1.size; // approximate
+    return dist2 < minDist * minDist;
   };
 
   // Handle collision between two squares
@@ -87,9 +93,11 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
   };
 
   const initializeSquares = useCallback(() => {
+    const logos = logosRef.current;
     squaresRef.current = Array.from({ length: 7 }, (_, i) => {
       const pos = getRandomPosition(SQUARE_SIZE);
       const angle = Math.random() * Math.PI * 2;
+      const img = logos.length ? logos[Math.floor(Math.random() * logos.length)] : undefined;
       
       return {
         id: i,
@@ -100,19 +108,32 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
         colorIndex: getRandomColor(),
         size: SQUARE_SIZE,
         canScore: true,
+        img,
       };
     });
   }, []);
 
   const drawSquare = (ctx: CanvasRenderingContext2D, square: Square) => {
+    const s = square.size;
+    // draw logo if loaded
+    if (square.img && square.img.complete) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(
+        square.img,
+        square.x - s / 2,
+        square.y - s / 2,
+        s,
+        s
+      );
+    }
+    // blue outline for visibility
     ctx.strokeStyle = SQUARE_COLOR;
     ctx.lineWidth = 2;
-    
     ctx.strokeRect(
-      square.x - square.size / 2,
-      square.y - square.size / 2,
-      square.size,
-      square.size
+      square.x - s / 2,
+      square.y - s / 2,
+      s,
+      s
     );
   };
 
@@ -124,52 +145,18 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     if (!ctx) return;
 
     // Clear canvas completely to ensure no trails
-    ctx.fillStyle = "#ADD8E6";
+    ctx.fillStyle = BG_COLOR;
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-    // Draw simple border with door
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = 2;
-
-    // Top border
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(canvasWidth, 0);
-    ctx.stroke();
-
-    // Right border with door
-    ctx.beginPath();
-    ctx.moveTo(canvasWidth, 0);
-    ctx.lineTo(canvasWidth, doorPosition);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(canvasWidth, doorPosition + DOOR_SIZE);
-    ctx.lineTo(canvasWidth, canvasHeight);
-    ctx.stroke();
-
-    // Bottom border
-    ctx.beginPath();
-    ctx.moveTo(canvasWidth, canvasHeight);
-    ctx.lineTo(0, canvasHeight);
-    ctx.stroke();
-
-    // Left border with red door
-    ctx.strokeStyle = "#FF0000";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, doorPosition);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(0, doorPosition + DOOR_SIZE);
-    ctx.lineTo(0, canvasHeight);
-    ctx.stroke();
+    // Left magenta bar with thin black edge on right
+    ctx.fillStyle = LEFT_BAR_COLOR;
+    ctx.fillRect(0, 0, LEFT_BAR_WIDTH, canvasHeight);
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(LEFT_BAR_WIDTH - 2, 0, 2, canvasHeight);
 
     // Draw squares
     squaresRef.current.forEach(square => drawSquare(ctx, square));
-  }, []);
+  }, [canvasWidth, canvasHeight]);
 
   const updateSquares = useCallback(() => {
     let updatedSquares = [...squaresRef.current];
@@ -186,6 +173,7 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     }
 
     // Update positions and handle wall collisions
+    const doorPosition = getDoorPosition(canvasHeight);
     updatedSquares = updatedSquares.map(square => {
       let newX = square.x + square.vx;
       let newY = square.y + square.vy;
@@ -215,16 +203,18 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
           newY >= doorPosition && 
           newY <= doorPosition + DOOR_SIZE &&
           canScore) {
-        onScoreUpdate(0); // Always score for the same "color" since all squares are blue
-        // Respawn square
+        onScoreUpdate(0); // scoring event
+        // Respawn square with a new logo
         const pos = getRandomPosition(SQUARE_SIZE);
         const angle = Math.random() * Math.PI * 2;
+        const logos = logosRef.current;
         return {
           ...square,
           x: pos.x,
           y: pos.y,
           vx: Math.cos(angle) * SPEED,
           vy: Math.sin(angle) * SPEED,
+          img: logos.length ? logos[Math.floor(Math.random() * logos.length)] : square.img,
           canScore: false, // Prevent immediate rescoring
         };
       }
@@ -257,7 +247,16 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
     animationRef.current = requestAnimationFrame(gameLoop);
   }, [isRunning, updateSquares, drawCanvas]);
 
+  // Load logos once and then initialize squares
   useEffect(() => {
+    const modules = import.meta.glob('/src/components/logos/*.{png,jpg,jpeg,svg}', { eager: true, as: 'url' }) as Record<string, string>;
+    const urls = Object.values(modules);
+    const imgs = urls.map((url) => {
+      const i = new Image();
+      i.src = url;
+      return i;
+    });
+    logosRef.current = imgs;
     initializeSquares();
     drawCanvas();
   }, [initializeSquares, drawCanvas]);
@@ -281,7 +280,7 @@ export const GameCanvas = ({ isRunning, onScoreUpdate, scores, canvasWidth, canv
       ref={canvasRef}
       width={canvasWidth}
       height={canvasHeight}
-      className="bg-background"
+      style={{ display: "block", background: "transparent" }}
     />
   );
 };
