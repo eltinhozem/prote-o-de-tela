@@ -1,14 +1,13 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { GameCanvas } from "@/components/GameCanvas";
 import { Scoreboard } from "@/components/Scoreboard";
 import { toast } from "sonner";
-import { useEffect, useRef, useState as useReactState } from "react";
 
 const Index = () => {
   // Start automatically
   const [isRunning, setIsRunning] = useState(true);
   const [scores, setScores] = useState<number[]>([0]); // Only one score for blue squares
-  const [canvasSize, setCanvasSize] = useReactState({ width: 0, height: 0 });
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const SIDEBAR_WIDTH = 260; // Right scoreboard area width
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -30,7 +29,7 @@ const Index = () => {
       ro.disconnect();
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [setCanvasSize]);
 
   const handleScoreUpdate = useCallback((colorIndex: number) => {
     setScores(prev => {
@@ -56,7 +55,6 @@ const Index = () => {
           <GameCanvas 
             isRunning={isRunning}
             onScoreUpdate={handleScoreUpdate}
-            scores={scores}
             canvasWidth={canvasSize.width}
             canvasHeight={canvasSize.height}
           />
@@ -73,7 +71,11 @@ const Index = () => {
             <h2 className="text-2xl text-black">Pontuação</h2>
           </div>
           <div className="flex-1 flex items-center justify-end pr-6">
-            <Scoreboard scores={scores} />
+        <Scoreboard 
+          scores={scores} 
+          activeCount={7} 
+          waitingCount={14} 
+        />
           </div>
         </div>
       </div>
